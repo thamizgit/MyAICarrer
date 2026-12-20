@@ -63,6 +63,36 @@ Later, optional reading from Phase 10: 01 (tokenizers), 11 (quantization),
 | 2026-12-04 | 11/02-few-shot-cot | 4/4 | Taught few-shot, CoT, self-consistency (skipped Tree-of-Thought and ReAct, Phase 14). Wired format_examples into prompt, wrote extract_answer and a Counter vote. Good cost reasoning on when CoT isn't worth it. Open: add "unclear" to the instruction line; skip None before voting; 10_api.py "role". |
 | 2026-12-05 | 11/03-structured-outputs | 4/4 | Taught the structured-output spectrum, JSON Schema, Pydantic validation, retry-with-error-feedback loop (skipped from-scratch validator and constrained-decoding theory). Installed pydantic. Slip: no success print, so the accepted case was invisible (silent-success pattern again). Good reasoning on max_attempts and fallback. |
 | 2026-12-05 | 11 (practice) | n/a | Set up free Gemini key in .env, listed models, hit a 404 on a deprecated model (use gemini-3.5-flash-lite), made first real call, built classify_review with API-error handling, label validation, status tuple, and delimiter-based injection defence. Correctly reasoned that the model, not validation, resisted the sneaky injection. To fix: move ask_model out of the __main__ guard, use an ordered LABELS list, typo "api_errror", remove demo code. |
+| 2026-12-08 | 11/04-embeddings (steps 1-4) | 4/5 (missed Q4: a search always returns closest items; low top score + tiny gap = no real match) | Taught: embeddings, dot/cosine by hand, real Gemini embeddings (3072-d, ~unit length), chunking (fixed + sentence, overlap, infinite-loop guard), VectorIndex class, metric comparison (dot = cosine for unit vectors; Euclidean gives same ranking). Observed that weather query gives top score 0.462 with gap 0.002 vs ~0.15 for real matches. Learner flagged that the production-topics section was rushed and quizzed untaught; corrected. |
+| 2026-12-17 | 11/05-context-engineering | 6/6 | Taught: context = everything sent per call, token counting with count_tokens (Tamil ~2.3 tokens/word vs English ~1.1), budget with reply reserve, sliding-window trim_history (written correctly first time), summarizing old turns (44 -> 15 tokens, prompt kept the order number), lost-in-the-middle reorder (best at edges). Open: 10_api.py "role"; 16_real_call.py fixes. |
+| 2026-12-19 | 11/06-rag | 6/6 | Built RAG on a 10-entry shop FAQ (22_rag.py): embed question, search top_k=2, build prompt, Gemini answer. Found own bug (names list with one string, zip truncated the index to 1 chunk). Measured cutoff from data: in-FAQ min 0.654, out-of-FAQ max 0.591, set MIN_SCORE=0.62; reasoned that top score (not the gap) is the reliable signal and to lean permissive. Returned answer + sources. Open: remove old demo loops in 22_rag.py; fix chunk_by_sentences unit bug (len(current) counts sentences, not words). |
+| 2026-12-19 | 11/07-advanced-rag (reduced) | 6/6 | Reorganized project into 01-python-basics/ and 02-llm-apps/. Hunted failures on the FAQ app: gift-card/COD two-topic question (needs top_k=3), follow-up "And what does it cost?" failed (score 0.574). Coupon codes were found fine, so hybrid search and reranking were skipped (no failure reproduced). Taught query rewriting (needs "return only the question" and "unchanged if standalone" in the prompt) and built chat() in 24_chat_rag.py: rewrite, search, cutoff, answer, sources. Open: history should store the ORIGINAL question; cut-off turns should still be added to history; 08_modules.py line 35 needs a `#`. |
+| 2026-12-20 | 11/09-function-calling | 7/7 | Gemini tool calling with Python functions as tools: saw the model's request (function_calls) with automatic calling disabled, wrote the loop (run tool, send function_response, final answer), safe dispatcher (registry, TypeError/Exception handling, short errors), isinstance check (type hints are not enforced), authorization rule (check ownership in code, not the prompt). Built 26_support_agent.py with search_faq (RAG) + get_order_status, MAX_STEPS cap; fixed results[0]["score"] bug. Slip: replaced the model's request with custom text instead of appending candidates[0].content (fixed after review). |
+| 2026-12-20 | 11/10-evaluation (reduced) | 8/8 first quiz (unverified: all correct answers were B, tutor error); re-check with shuffled answers on 06-10: 6/6 | Built eval_cases.py (17 cases: easy, paraphrased, should-refuse; fixed off-by-one source labels), retrieval eval (14/14, 3/3), top_k=1 vs 2 (found refund vs return confusion), cutoff sweep 0.50-0.70 (working window 0.60-0.64), end-to-end answer eval with must_contain (found one bot failure: prompt made model refuse "return after a month"; one test failure: "Yes" vs "credit card"), prompt fix re-run 17/17, LLM-as-judge with Pydantic verdict. Skipped: confidence intervals, DeepEval/promptfoo, CI. Open: commit and push; 08_modules.py line 35. |
+
+## Project layout (reorganized 2026-12-19)
+
+| Folder | Contents |
+|--------|----------|
+| `01-python-basics/` | Lessons 01-13 (PY-01 to PY-10, API keys, idioms, prompts), data files, its own small `helpers.py` |
+| `02-llm-apps/` | `helpers.py` (Gemini client, embed, VectorIndex) and lessons 14+ (structured output, embeddings, tokens/context, RAG). Run from the repo root: `python 02-llm-apps/22_rag.py` |
+
+Later phases get their own numbered folders (e.g. `03-agents/`).
+
+## Skipped on purpose (with reasons)
+
+| Lesson | Skipped | Reason |
+|--------|---------|--------|
+| 11/02 | Tree-of-Thought, ReAct | Expensive search patterns; ReAct comes back as agents in Phase 14 |
+| 11/03 | From-scratch JSON Schema validator, constrained decoding theory | Pydantic does this; theory not needed to build apps |
+| 11/04 | HNSW internals, Matryoshka, binary quantization | Not needed for an app developer using hosted embeddings; rule kept: brute force is fine up to ~tens of thousands of chunks, then use a vector database |
+| 11/04 | Reranking (cross-encoder) | Moved to 11/07 Advanced RAG, to be taught with a runnable example |
+| 11/05 | Episodic/long-term memory theory, tool pruning, full ContextEngine class | Need a database / tools; tool pruning returns in 11/09 Function Calling |
+| 11/07 | Hybrid/keyword search (BM25, RRF), reranking | Failure not reproduced on the FAQ app (right chunk ranked first; coupon codes found); revisit if the corpus grows large or exact-ID lookups start failing |
+| 11/07 | HyDE, parent-child chunking, metadata filtering, evaluation framework | Each needs larger documents or a bigger system to show its problem; revisit if the app grows |
+
+Teaching rule agreed 2026-12-08: one concept per step, predict then run then check;
+quizzes only cover things taught and run in the session.
 
 ## Review queue
 

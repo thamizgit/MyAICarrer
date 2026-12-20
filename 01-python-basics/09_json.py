@@ -49,10 +49,10 @@ history = [
     {"role": "user", "content": "Hi"},
     {"role": "assistant", "content": "Hello! How can I help?"}
 ]
-with open("python-basics/chat.json", "w", encoding="utf-8") as f:
+with open("01-python-basics/chat.json", "w", encoding="utf-8") as f:
     json.dump(history, f, indent=2)
 
-with open("python-basics/chat.json", "r", encoding="utf-8") as f:
+with open("01-python-basics/chat.json", "r", encoding="utf-8") as f:
     loaded = json.load(f)
 
 print(loaded[-1]["content"])

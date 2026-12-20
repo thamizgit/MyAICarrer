@@ -1,9 +1,52 @@
-# Imagine you have complaints: "My payment failed", "Transaction was declined", "Payment not received".
-## You convert these complaints into embeddings (vectors)
-## You need somewhere to store: the vectors, the original sentences and extra information about each sentence. That is exactly what VectorIndex does.
-## Think of VectorIndex as a storage box that also knows how to search.
+import math
+import os
+from dotenv import load_dotenv
+from google import genai
 
-from helpers import cosine_similarity, chunk_by_sentences, embed, length, dot, euclidean_distance
+load_dotenv()
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+MODEL = "gemini-embedding-001"
+
+def clean(text):
+    return text.strip().lower()
+
+def build_prompt(task, text):
+    return f"{task}:\n\n{clean(text)}"
+
+def dot(a,b):
+    return sum(x*y for x,y in zip(a,b)) # zip(a, b) pairs up items at the same position in a and b
+
+def length(a):
+    return math.sqrt(sum(x*x for x in a))
+
+def cosine_similarity(a,b):
+    return dot(a,b) / (length(a) * length(b))
+
+def euclidean_distance(a,b):
+    return math.sqrt(sum((x-y)**2 for x,y in zip(a,b)))
+
+def chunk_by_sentences(text, max_words = 200):
+    sentences = text.replace("\n", " ").split(".")
+    sentences = [s.strip() + "." for s in sentences if s.strip()]
+    chunks = []
+    current = []
+    for sentence in sentences:
+        if len(current) + len(sentence.split()) > max_words:
+            chunks.append(" ".join(current))
+            current = []
+        current.append(sentence)
+    if current:
+        chunks.append(" ".join(current))
+    return chunks
+
+def embed(texts):
+    response = client.models.embed_content(
+        model=MODEL,
+        contents=texts
+    )
+    return [item.values for item in response.embeddings]
 
 class VectorIndex:
     # __init__ runs when you create one: index = VectorIndex(). It sets up three empty lists.
@@ -24,7 +67,7 @@ class VectorIndex:
         # enumerate(list) gives (position, item) pairs, so you know which text a score belongs to.
         for i, vect in enumerate(self.vectors):
             if metric == "cosine":
-                score = cosine_similarity(query_vector, vect)
+                score = cosine_similarity(query_vector, vect)   
             elif metric == "dot":
                 score = dot(query_vector, vect)
             elif metric == "euclidean":
@@ -54,30 +97,3 @@ def index_documents(documents, names):
         for chunk, vec in zip(chunks, vectors):
             index.add(vec, chunk, {"source": name})
     return index
-
-
-docs = [
-    "Refunds take 10 days. Contact support if late. Refunds go to the original payment method.",
-    "Shipping is free over Rs 500. Standard delivery takes 3 to 5 days. Express delivery costs Rs 99.",
-]
-names = ["refund_policy", "shipping_policy"]
-
-index = index_documents(docs, names)
-print(index.size())
-
-query = "how long until I get my money back?"
-for r in index.search(embed(query)[0], top_k=2):
-    print(f"{r['score']:.3f}  {r['metadata']['source']}")
-
-print(length(embed("hello")[0]))
-
-queries = ["how long until I get my money back?", "how much does fast delivery cost?", "what's the weather today?"]
-for query in queries:
-    for r in index.search(embed(query)[0], top_k=2, metric="dot"):
-        print(f"metric: dot, {r['metadata']['source']} {r['score']:.3f}")
-    for r in index.search(embed(query)[0], top_k=2, metric="cosine"):
-        print(f"metric: cosine, {r['metadata']['source']} {r['score']:.3f}")
-    for r in index.search(embed(query)[0], top_k=2, metric="euclidean"):
-        print(f"metric: euclidean, {r['metadata']['source']} {r['score']:.3f}")
-
-
