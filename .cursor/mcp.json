@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shop-support": {
+      "command": "C:\\Users\\thamiza\\Documents\\Carrer\\AI-python\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\thamiza\\Documents\\Carrer\\AI-python\\04-mcp\\mcp_server.py"]
+    }
+  }
+}
