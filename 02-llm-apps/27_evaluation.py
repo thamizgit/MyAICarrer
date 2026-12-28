@@ -180,11 +180,12 @@ def eval_retrieval_with_margins(cases, top_k=2, min_score=MIN_SCORE):
 ## 1. Answerable cases: the answer contains every string in must_contain (ignoring case)
 ## 2. Refuse cases: the answer is the no-answer text.
 
-from rag_core import answer_question, NO_ANSWER
+from rag_core import answer_question, NO_ANSWER, answer_question_with_few_shot
 
 passed = 0
 for case in cases:
-    text, sources = answer_question(case["question"], index)
+    # text, sources = answer_question(case["question"], index)
+    text, sources = answer_question_with_few_shot(case["question"], index)
     low = text.lower()
     if case["expected_source"] is None:
         ok = NO_ANSWER.lower() in low   # TODO: is this too strict? see the prediction below

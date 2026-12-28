@@ -77,6 +77,12 @@ cases = [
         "must_contain": ["cannot be cancelled"],
     },
 
+    {"question": "can i get a refund", "expected_source": "faq_3", "must_contain": ["refund"]},
+    {"question": "is shipping free", "expected_source": "faq_1", "must_contain": ["500"]},
+    {"question": "how do i cancel", "expected_source": "faq_6", "must_contain": ["My Orders"]},
+
+    {"question": "Can I get a refund", "expected_source": "faq_3", "must_contain": ["refund"]},
+
     # ---- Should refuse: nothing in the FAQ answers these ----
     {
         "question": "Do you sell laptops?",
@@ -93,4 +99,9 @@ cases = [
         "expected_source": None,
         "must_contain": [],
     },
+    
+    {"question": "Do you accept bitcoin?",           "expected_source": None, "must_contain": []},
+    {"question": "Do you ship to Canada?",            "expected_source": None, "must_contain": []},
+    {"question": "Can I pay in installments?",        "expected_source": None, "must_contain": []},
+    {"question": "Do you deliver on Sundays?",        "expected_source": None, "must_contain": []},
 ]
